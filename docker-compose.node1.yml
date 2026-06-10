@@ -1,0 +1,35 @@
+services:
+  mysql-node1:
+    image: mysql:8.0
+    container_name: mysql-node1
+    restart: unless-stopped
+    entrypoint: ["/bin/bash", "/opt/mysql-init/run-with-replication.sh"]
+    command: ["mysqld"]
+    env_file:
+      - .env
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      REPL_USER: ${REPL_USER}
+      REPL_PASSWORD: ${REPL_PASSWORD}
+      NODE_NAME: node1
+      PEER_HOST: ${NODE1_SOURCE_HOST}
+      PEER_PORT: ${MYSQL_PORT}
+      MYSQL_CONNECT_RETRIES: ${MYSQL_CONNECT_RETRIES}
+      MYSQL_CONNECT_DELAY: ${MYSQL_CONNECT_DELAY}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-node1-data:/var/lib/mysql
+      - ./mysql/node1/my.cnf:/etc/mysql/conf.d/99-node.cnf:ro
+      - ./mysql/init/common:/opt/mysql-init/common:ro
+      - ./mysql/init/run-with-replication.sh:/opt/mysql-init/run-with-replication.sh:ro
+      - ./mysql/init/node1/bootstrap-node.sh:/opt/mysql-init/bootstrap-node.sh:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-p${MYSQL_ROOT_PASSWORD}", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  mysql-node1-data:
